@@ -1,9 +1,9 @@
 from langchain.chat_models import init_chat_model
 
-from loader import load_text_file
-from splitter import split_documents
-from vector_store import create_vector_store
-from retriever import create_retriever
+from app.rag.loader import load_text_file
+from app.rag.splitter import split_documents
+from app.rag.vector_store import create_vector_store
+from app.rag.retriever import create_retriever
 
 def create_rag_system(
         file_path:str
