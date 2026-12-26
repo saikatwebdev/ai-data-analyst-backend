@@ -5,6 +5,7 @@ from langchain.tools import tool
 from app.services.dataset_store import get_dataset
 from app.analysis.outliers import detect_outliers
 from app.analysis.correlations import correlation_analysis
+from app.rag.knowledge_base import knowledge_base
 
 def create_dataset_tools(dataset_id: str):
 
@@ -264,6 +265,28 @@ def create_dataset_tools(dataset_id: str):
 
 
 
+    @tool
+    def search_business_knowledge(query: str) -> str:
+        """Search the company's business documents (such as the sales
+        policy) for rules and definitions, for example what counts as a
+        high-value customer or which discounts need approval."""
+
+        try:
+            documents = knowledge_base.search(query)
+        except Exception as error:
+            return (
+                "The business knowledge base is not available right now: "
+                f"{error}"
+            )
+
+        if not documents:
+            return "No relevant business information was found."
+
+        return "\n\n".join(
+            document.page_content
+            for document in documents
+        )
+
     return [
         get_dataset_info,
         get_column_info,
@@ -273,5 +296,6 @@ def create_dataset_tools(dataset_id: str):
         get_unique_values,
         get_correlations,
         get_outliers,
-        aggregate_by_category
+        aggregate_by_category,
+        search_business_knowledge,
     ]

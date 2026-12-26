@@ -1,13 +1,16 @@
 from typing import TypedDict
 
 
-class AnalystState(TypedDict):
+class AnalystState(TypedDict, total=False):
 
     dataset_id: str
 
     user_question: str
 
-    intent:str
+    # Earlier turns of the conversation, as {"role": ..., "content": ...}
+    chat_history: list[dict]
+
+    intent: str
 
     analysis_result: str
 
