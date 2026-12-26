@@ -1,6 +1,6 @@
 from app.agents.data_agent import create_data_agent
 from app.graph.state import AnalystState
-
+from app.rag.rag_agent import run_rag_agent
 
 def classify_question(
         state:AnalystState
@@ -25,21 +25,19 @@ def classify_question(
         "region"
     ]
 
+    rag_keywords = [
+        "policy","policies", "company", "according to", "rules", "guideline", "guidelines", "procedure", "strategy", "eligibility", "approval"
+    ]
+    if any(keyword in question for keyword in data_keywords):
+        intent="data"
 
-    is_data_question = any(
-        keyword in question
-        for keyword in data_keywords
-    )
-
-    intent = (
-        "data"
-        if is_data_question
-        else "general"
-    )
-
+    elif any(keyword in question for keyword in rag_keywords):
+        intent = "rag"
+    else:
+        intent= "general"
     return {
         **state,
-        "intent": intent,
+        "intent": intent
     }
 
 
@@ -98,3 +96,13 @@ def general_response(state:AnalystState)->AnalystState:
 
 def route_question(state:AnalystState)->str:
     return state["intent"]
+
+def run_rag(state:AnalystState):
+    question = state["user_question"]
+    result = run_rag_agent(
+        question
+    )
+    return {
+        **state,
+        "rag_result":result
+    }

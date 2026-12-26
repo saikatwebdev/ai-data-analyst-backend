@@ -11,6 +11,8 @@ class AnalystState(TypedDict):
 
     analysis_result: str
 
+    rag_result:str
+
     business_context: str
 
     insights: str

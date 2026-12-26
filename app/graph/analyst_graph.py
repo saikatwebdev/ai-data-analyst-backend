@@ -9,8 +9,10 @@ from app.graph.nodes import (
     classify_question,
     route_question,
     run_data_agent,
+    run_rag,
     general_response,
     generate_final_answer,
+
 
 )
 
@@ -29,6 +31,10 @@ def create_analyst_graph():
     graph.add_node(
         "data_agent",
         run_data_agent
+    )
+    graph.add_node(
+        "rag_agent",
+        run_rag
     )
     graph.add_node(
         "general",
@@ -51,12 +57,17 @@ def create_analyst_graph():
         route_question,
         {
             "data": "data_agent",
+            "rag": "rag_agent",
             "general": "general"
         }
     )
 
     graph.add_edge(
         "data_agent",
+        "final_answer"
+    )
+    graph.add_edge(
+        "rag_agent",
         "final_answer"
     )
 

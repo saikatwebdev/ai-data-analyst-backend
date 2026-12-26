@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from app.api.datasets import router as datasets_router
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.chat import router as chat_router
-
+from app.rag.indexer import index_docuement
 
 
 
@@ -26,6 +26,12 @@ app.add_middleware(
     allow_methods=["*"],
 
 )
+
+@app.on_event("startup")
+async def startup_event():
+    index_docuement(
+        "data/sales_policy.txt"
+    )
 
 app.include_router(datasets_router)
 app.include_router(chat_router)
