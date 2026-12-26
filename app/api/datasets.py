@@ -1,17 +1,20 @@
-import io
 import uuid
-from fastapi import APIRouter,  UploadFile, File, HTTPException
-import pandas as pd
 
+from fastapi import APIRouter, File, HTTPException, UploadFile
 
 from app.analysis.eda import run_eda
 from app.analysis.validation import validate_dataframe
-from app.services.dataset_store import save_dataset
-router = APIRouter(
-    prefix = "/datasets",
-    tags = ["Datasets"]
+from app.services.dataset_store import (
+    get_dataset,
+    get_dataset_filename,
+    read_dataframe,
+    save_dataset,
 )
 
+router = APIRouter(
+    prefix="/datasets",
+    tags=["Datasets"]
+)
 
 
 @router.post("/upload")
@@ -21,19 +24,18 @@ async def upload_dataset(file: UploadFile = File(...)):
             status_code=400,
             detail="No file provided"
         )
-    contents = await file.read() # if there is any file uploaded then save it into contents
+    contents = await file.read()
 
-    if file.filename.endswith(".csv"):
-        df = pd.read_csv(io.BytesIO(contents))
-    elif file.filename.endswith((".xlsx", ".xls")):
-        df = pd.read_excel(io.BytesIO(contents))
-    else:
+    try:
+        df = read_dataframe(file.filename, contents)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+    except Exception:
         raise HTTPException(
             status_code=400,
-            detail="Only CSV and Excel files are supported"
+            detail="The file could not be read. Check that it is a valid CSV or Excel file."
         )
 
-    # now I will add some validation while we are getting data with zero rows or columns
     errors = validate_dataframe(df)
 
     if errors:
@@ -42,23 +44,33 @@ async def upload_dataset(file: UploadFile = File(...)):
             detail=errors
         )
 
-    # Generating id for memory inclusion and exclusion of the dataframe
     dataset_id = str(uuid.uuid4())
 
-    save_dataset(dataset_id, df)
+    # Saved to disk too, so the dataset is still there after a restart.
+    save_dataset(dataset_id, df, file.filename, contents)
 
-
-
-    # removed the one by one different analysis
-    # to manage the eda whole part into one file rather make this file heavy
-    # we have created one separate eda.py file in the analysis folder to handle the whole analysis part in one file 
-    # and then we added this run_eda() function to get all the analysis from the eda file and show it to the user using json file
-    eda_result = run_eda(df) # everything working fine
-
-
+    eda_result = run_eda(df)
 
     return {
-        "dataset_id":dataset_id,
-        "filename":file.filename,
-        "analysis":eda_result,
+        "dataset_id": dataset_id,
+        "filename": file.filename,
+        "analysis": eda_result,
+    }
+
+
+@router.get("/{dataset_id}")
+def get_dataset_analysis(dataset_id: str):
+    """Return a saved dataset's analysis, so the frontend can reopen it."""
+    df = get_dataset(dataset_id)
+
+    if df is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Dataset not found."
+        )
+
+    return {
+        "dataset_id": dataset_id,
+        "filename": get_dataset_filename(dataset_id),
+        "analysis": run_eda(df),
     }
