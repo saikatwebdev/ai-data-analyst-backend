@@ -52,11 +52,11 @@ def create_dataset_tools(dataset_id: str):
         series = df[column].dropna()
 
         if series.empty:
-            return "Column '{column}' contain no numerical values"
+            return f"Column '{column}' contain no numerical values"
 
         return (
             f"Column : {column}\n"
-            f"Count: {series.count}\n"
+            f"Count: {series.count()}\n"
             f"Mean: {series.mean():.2f}\n"
             f"Median: {series.median():.2f}\n"
             f"Standard deviation: {series.std():.2f}\n"
@@ -88,10 +88,11 @@ def create_dataset_tools(dataset_id: str):
                     f"{count} missing "
                     f"({percentage:.2f}%)"
                 )
-            if not result:
-                return "No missing values were detected"
 
-            return "\n".join(result)
+        if not result:
+            return "No missing values were detected"
+
+        return "\n".join(result)
 
 
 
@@ -184,7 +185,7 @@ def create_dataset_tools(dataset_id: str):
 
                 output.append(
                     f"{column} <-> {other_column}: "
-                    f"{correlation}:.4f"
+                    f"{correlation:.4f}"
                 )
         return "\n".join(output)
 
@@ -267,6 +268,7 @@ def create_dataset_tools(dataset_id: str):
         get_dataset_info,
         get_column_info,
         get_column_statistics,
+        get_missing_values,
         get_duplicated_values,
         get_unique_values,
         get_correlations,
