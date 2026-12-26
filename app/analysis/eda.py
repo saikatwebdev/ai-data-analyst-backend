@@ -1,3 +1,5 @@
+import math
+
 import pandas as pd
 
 
@@ -17,7 +19,7 @@ def run_eda(df: pd.DataFrame)->dict:
    categoricals = categorical_analysis(df)
    numerical = numerical_summary(df)
 
-   return {
+   return _json_safe({
       "summary":summary,
       "profile": profile,
       "statistics": statistics,
@@ -25,7 +27,20 @@ def run_eda(df: pd.DataFrame)->dict:
       "outliers": outliers,
       "correlations": correlations,
       "categoricals": categoricals
-   }
+   })
+
+
+def _json_safe(value):
+   """Replace NaN and infinity with None so the result can be sent as JSON.
+   (For example, the std of a one-row column or the correlation of a
+   constant column is NaN.)"""
+   if isinstance(value, dict):
+      return {key: _json_safe(item) for key, item in value.items()}
+   if isinstance(value, (list, tuple)):
+      return [_json_safe(item) for item in value]
+   if isinstance(value, float) and not math.isfinite(value):
+      return None
+   return value
 
 
 def dataset_summary(df:pd.DataFrame)->dict:

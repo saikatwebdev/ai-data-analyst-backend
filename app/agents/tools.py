@@ -5,6 +5,7 @@ from langchain.tools import tool
 from app.services.dataset_store import get_dataset
 from app.analysis.outliers import detect_outliers
 from app.analysis.correlations import correlation_analysis
+from app.rag.knowledge_base import knowledge_base
 
 def create_dataset_tools(dataset_id: str):
 
@@ -52,11 +53,11 @@ def create_dataset_tools(dataset_id: str):
         series = df[column].dropna()
 
         if series.empty:
-            return "Column '{column}' contain no numerical values"
+            return f"Column '{column}' contain no numerical values"
 
         return (
             f"Column : {column}\n"
-            f"Count: {series.count}\n"
+            f"Count: {series.count()}\n"
             f"Mean: {series.mean():.2f}\n"
             f"Median: {series.median():.2f}\n"
             f"Standard deviation: {series.std():.2f}\n"
@@ -88,10 +89,11 @@ def create_dataset_tools(dataset_id: str):
                     f"{count} missing "
                     f"({percentage:.2f}%)"
                 )
-            if not result:
-                return "No missing values were detected"
 
-            return "\n".join(result)
+        if not result:
+            return "No missing values were detected"
+
+        return "\n".join(result)
 
 
 
@@ -184,7 +186,7 @@ def create_dataset_tools(dataset_id: str):
 
                 output.append(
                     f"{column} <-> {other_column}: "
-                    f"{correlation}:.4f"
+                    f"{correlation:.4f}"
                 )
         return "\n".join(output)
 
@@ -263,13 +265,37 @@ def create_dataset_tools(dataset_id: str):
 
 
 
+    @tool
+    def search_business_knowledge(query: str) -> str:
+        """Search the company's business documents (such as the sales
+        policy) for rules and definitions, for example what counts as a
+        high-value customer or which discounts need approval."""
+
+        try:
+            documents = knowledge_base.search(query)
+        except Exception as error:
+            return (
+                "The business knowledge base is not available right now: "
+                f"{error}"
+            )
+
+        if not documents:
+            return "No relevant business information was found."
+
+        return "\n\n".join(
+            document.page_content
+            for document in documents
+        )
+
     return [
         get_dataset_info,
         get_column_info,
         get_column_statistics,
+        get_missing_values,
         get_duplicated_values,
         get_unique_values,
         get_correlations,
         get_outliers,
-        aggregate_by_category
+        aggregate_by_category,
+        search_business_knowledge,
     ]
